@@ -10,6 +10,14 @@ import { loadConfig } from "@avant-iconic/cleanroom/src/config.mjs";
 import { scan } from "@avant-iconic/cleanroom/src/scanner.mjs";
 import { makeBaseline } from "@avant-iconic/cleanroom/src/baseline.mjs";
 
+// These three tests drive git fixtures and the parity harness through many
+// sequential subprocesses (fixture commits, harness subprocess, cleanroom
+// "auto" compare, fresh-copy clone). Standalone they take 0.7-2.2 s, but under
+// load on the shared Mac each spawn costs tens to hundreds of ms, which blows
+// the default 5 s per-test budget (observed up to ~7 s under load). 60 s
+// keeps headroom while staying under the 120 s probe cap.
+const SUBPROCESS_TEST_TIMEOUT_MS = 60000;
+
 const roots: string[] = [];
 
 async function gitFixture(): Promise<string> {
@@ -93,7 +101,7 @@ describe("cleanroom parity harness", () => {
     expect(manifest.tools.legacy.repository.commit).toMatch(/^[0-9a-f]{40}$/);
     expect(manifest.tools.legacy.repository.dirty).toBe(false);
     expect(manifest.tools.shipgate.repository.commit).toMatch(/^[0-9a-f]{40}$/);
-  });
+  }, SUBPROCESS_TEST_TIMEOUT_MS);
 
   it("fails closed on dirty input, executable errors, missing output, and invalid JSON", async () => {
     const repo = await gitFixture();
@@ -120,7 +128,7 @@ describe("cleanroom parity harness", () => {
     result = runHarness(["--repo", repo, "--legacy-cli", good, "--shipgate-cli", good, "--ref", "HEAD^", "--output", output]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("refusing dirty worktree");
-  });
+  }, SUBPROCESS_TEST_TIMEOUT_MS);
 
   it("runs as main through a symlink and rejects bad arguments", async () => {
     const directory = await mkdtemp(path.join(tmpdir(), "shipgate-parity-link-"));
@@ -162,5 +170,5 @@ describe("cleanroom parity harness", () => {
     } finally {
       await copy.cleanup();
     }
-  });
+  }, SUBPROCESS_TEST_TIMEOUT_MS);
 });
