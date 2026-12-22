@@ -32,6 +32,8 @@ function normalizeVersion(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) throw new Error("Version must not be empty.");
   if (trimmed === "latest") return trimmed;
+  // Allow dist-tags like "next" and "canary" without "v" prefix
+  if (["next", "canary"].includes(trimmed)) return trimmed;
   return trimmed.startsWith("v") ? trimmed : `v${trimmed}`;
 }
 
@@ -77,7 +79,11 @@ export function makeUpdatePlan(options: {
   const version = normalizeVersion(options.version);
 
   if (options.source === "npm") {
-    const target = version === "latest" ? "@shipgate/cli@latest" : `@shipgate/cli@${packageVersionFromTag(version)}`;
+    const target = version === "latest" 
+      ? "@shipgate/cli@latest" 
+      : ["next", "canary"].includes(version) 
+        ? `@shipgate/cli@${version}`
+        : `@shipgate/cli@${packageVersionFromTag(version)}`;
     const command = options.scope === "global"
       ? `npm install -g ${target}`
       : localAddCommand(options.projectRoot, target);
