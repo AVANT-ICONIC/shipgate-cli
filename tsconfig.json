@@ -16,7 +16,8 @@
     "skipLibCheck": true,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": false,
-    "outDir": "dist"
+    "outDir": "dist",
+    "rootDir": "."
   },
   "include": [
     "src",

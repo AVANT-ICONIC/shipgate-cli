@@ -1,30 +1,30 @@
-# Verification
+# Verification Protocol
 
-Use this file when changing this repository itself.
+This project is accepted only when this command passes:
 
-## Local Checks
+    shipgate verify --fresh
 
-```bash
-pnpm install
-pnpm typecheck
-pnpm lint
-pnpm test
-pnpm build
-npm pack --dry-run
-node dist/cli.js doctor
-```
+Do not claim completion based only on local dev server behavior, partial tests, or non-fresh verification.
 
-## Fixture Check
+## Required Checks
 
-```bash
-cd examples/node-cli-basic
-node ../../dist/cli.js verify --fresh
-```
+- clean install
+- typecheck
+- lint if configured
+- tests if configured
+- production build
+- app start if configured
+- smoke flows
+- no browser console errors
+- no page errors
+- no unexpected failed app requests
 
-## Final Gate
+## Reports
 
-```bash
-shipgate verify --fresh
-```
+Latest report:
 
-The final gate must pass before a change is called complete.
+    .shipgate/latest-report.md
+
+Latest repair prompt:
+
+    .shipgate/latest-repair-prompt.md
