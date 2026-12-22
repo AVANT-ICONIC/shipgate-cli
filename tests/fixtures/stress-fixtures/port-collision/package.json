@@ -1,0 +1,8 @@
+{
+  "name": "port-collision",
+  "version": "1.0.0",
+  "description": "Fixture for testing port collisions",
+  "scripts": {
+    "start-server": "node scripts/start-server.mjs"
+  }
+}

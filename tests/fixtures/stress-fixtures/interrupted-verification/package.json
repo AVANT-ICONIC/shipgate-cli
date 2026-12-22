@@ -1,0 +1,8 @@
+{
+  "name": "interrupted-verification",
+  "version": "1.0.0",
+  "description": "Fixture for testing interrupted verification",
+  "scripts": {
+    "start-server": "node scripts/start-server.mjs"
+  }
+}

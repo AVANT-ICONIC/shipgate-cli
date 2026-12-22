@@ -1,0 +1,10 @@
+{
+  "flows": [
+    {
+      "name": "slow-server-startup",
+      "type": "api",
+      "url": "http://localhost:3001",
+      "method": "GET"
+    }
+  ]
+}

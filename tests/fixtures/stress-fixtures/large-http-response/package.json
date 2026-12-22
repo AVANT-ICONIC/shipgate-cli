@@ -1,0 +1,8 @@
+{
+  "name": "large-http-response",
+  "version": "1.0.0",
+  "description": "Fixture for testing large HTTP responses",
+  "scripts": {
+    "start-server": "node scripts/start-server.mjs"
+  }
+}

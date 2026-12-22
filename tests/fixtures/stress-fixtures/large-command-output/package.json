@@ -1,0 +1,8 @@
+{
+  "name": "large-command-output",
+  "version": "1.0.0",
+  "description": "Fixture for testing large command output",
+  "scripts": {
+    "generate-large-output": "node scripts/generate-large-output.mjs"
+  }
+}
