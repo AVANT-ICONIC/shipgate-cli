@@ -147,6 +147,70 @@ describe("stopProcessTree", () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+
+  it("terminates a spawned POSIX descendant on Linux", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "shipgate-process-tree-"));
+    const pidPath = path.join(root, "descendant.pid");
+    let descendantPid: number | undefined;
+
+    try {
+      await writeFile(path.join(root, "spawn-descendant.mjs"), [
+        'import { spawn } from "node:child_process";',
+        'import { writeFileSync } from "node:fs";',
+        `const child = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { stdio: "ignore" });`,
+        `writeFileSync(${JSON.stringify(pidPath)}, String(child.pid));`,
+        "setInterval(() => {}, 1000);"
+      ].join("\n"), "utf8");
+
+      const store = await createArtifactStore(root, "process-tree-test");
+      const managed = await startManagedProcess({
+        name: "start",
+        command: "node spawn-descendant.mjs",
+        required: true
+      }, root, store);
+
+      await waitForFile(pidPath);
+      descendantPid = Number(await readFile(pidPath, "utf8"));
+      expect(processExists(descendantPid)).toBe(true);
+
+      await managed.stop();
+
+      expect(processExists(descendantPid)).toBe(false);
+    } finally {
+      if (descendantPid && processExists(descendantPid)) {
+        process.kill(descendantPid, "SIGKILL");
+      }
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("sends SIGKILL when grace period expires on Linux", async () => {
+    const signals: Array<NodeJS.Signals | 0> = [];
+    const child = Object.assign(Promise.resolve(), {
+      pid: 999,
+      killed: false,
+      kill: () => true
+    });
+
+    await stopProcessTree(child, {
+      platform: "linux",
+      signalProcess: (_pid, signal) => {
+        signals.push(signal);
+        if (signal === "SIGTERM") {
+          // Simulate grace period expiring, send SIGKILL on next poll
+          return true; // group still "alive"
+        }
+        if (signal === "SIGKILL") {
+          throw Object.assign(new Error("kill EPERM"), { code: "EPERM" });
+        }
+        return true;
+      },
+      gracePeriodMs: 1
+    });
+
+    expect(signals).toContain("SIGTERM");
+    expect(signals).toContain("SIGKILL");
+  });
 });
 
 describe("waitForUrl", () => {
