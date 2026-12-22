@@ -57,4 +57,67 @@ describe("runCommandStep", () => {
 
     await rm(root, { recursive: true, force: true });
   });
+
+  it("streams large output directly to log files without unbounded memory buffering", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "shipgate-large-output-test-"));
+    const store = await createArtifactStore(root, "run");
+
+    // Generate ~50KB of output (larger than the 10KB bounded buffer)
+    const line = "x".repeat(100);
+    const lines = 500; // 500 * 101 bytes (with newline) ≈ 50KB
+    const command = `node -e "for(let i=0;i<${lines};i++) console.log('${line}')"`
+
+    const result = await runCommandStep(
+      "large-output",
+      {
+        name: "large-output",
+        command,
+        required: true
+      },
+      root,
+      store
+    );
+
+    // Verify the log file contains all output
+    const stdoutLog = await readFile(path.join(store.commandLogsDir, "large-output.stdout.log"), "utf8");
+    expect(stdoutLog.split("\n").length - 1).toBe(lines); // 500 lines
+
+    // Verify excerpt is truncated (max 3000 chars after ANSI stripping)
+    expect(result.stdoutExcerpt?.length ?? 0).toBeLessThanOrEqual(3100); // allow for truncation marker
+
+    // Verify rawStdout is bounded (only last ~10KB kept)
+    expect(result.rawStdout.length).toBeLessThanOrEqual(11000); // allow some overhead
+
+    // Verify the end of the output is preserved in rawStdout
+    expect(result.rawStdout).toContain(line);
+
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("collects raw output in bounded buffers even when logs are disabled", async () => {
+    const root = await mkdtemp(path.join(tmpdir(), "shipgate-no-logs-test-"));
+    const store = await createArtifactStore(root, "run", {
+      dir: "shipgate-output",
+      logs: false,
+      screenshots: true,
+      traces: true
+    });
+
+    const result = await runCommandStep(
+      "no-logs",
+      {
+        name: "no-logs",
+        command: "node -e \"console.log('output without logs')\"",
+        required: true
+      },
+      root,
+      store
+    );
+
+    expect(result.rawStdout).toContain("output without logs");
+    expect(result.rawStderr).toBe("");
+    expect(existsSync(store.commandLogsDir)).toBe(false);
+
+    await rm(root, { recursive: true, force: true });
+  });
 });

@@ -1,4 +1,4 @@
-import { writeFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
 import path from "node:path";
 import { execaCommand } from "execa";
 import type { CommandStepConfig, StepResult } from "../config/schema.js";
@@ -30,6 +30,44 @@ function exitCodeFromError(error: unknown): number | null {
   return 1;
 }
 
+/**
+ * Bounded buffer that keeps only the last `max` characters.
+ * Used to collect output for excerpts without unbounded memory growth.
+ */
+class BoundedBuffer {
+  #chunks: string[] = [];
+  #length = 0;
+  #max: number;
+
+  constructor(max = 10000) {
+    this.#max = max;
+  }
+
+  write(chunk: string): void {
+    this.#chunks.push(chunk);
+    this.#length += chunk.length;
+    this.#trim();
+  }
+
+  #trim(): void {
+    while (this.#length > this.#max && this.#chunks.length > 0) {
+      const first = this.#chunks[0]!;
+      if (this.#length - first.length >= this.#max) {
+        this.#length -= first.length;
+        this.#chunks.shift();
+      } else {
+        const keep = first.length - (this.#length - this.#max);
+        this.#chunks[0] = first.slice(-keep);
+        this.#length = this.#max;
+      }
+    }
+  }
+
+  toString(): string {
+    return this.#chunks.join("");
+  }
+}
+
 export async function runCommandStep(
   id: string,
   step: CommandStepConfig,
@@ -44,15 +82,20 @@ export async function runCommandStep(
   const stdoutPath = path.join(store.commandLogsDir, `${safeId}.stdout.log`);
   const stderrPath = path.join(store.commandLogsDir, `${safeId}.stderr.log`);
 
-  let stdout = "";
-  let stderr = "";
   let exitCode: number | null = null;
   let errorMessage: string | undefined;
   let resolvedCwd = cwd;
 
+  // Bounded buffers for excerpts and raw output (keeps last ~10KB to avoid unbounded memory)
+  const stdoutBuffer = new BoundedBuffer(10000);
+  const stderrBuffer = new BoundedBuffer(10000);
+
+  let stdoutWriteStream: ReturnType<typeof createWriteStream> | null = null;
+  let stderrWriteStream: ReturnType<typeof createWriteStream> | null = null;
+
   if (store.logsEnabled) {
-    await writeFile(stdoutPath, "", "utf8");
-    await writeFile(stderrPath, "", "utf8");
+    stdoutWriteStream = createWriteStream(stdoutPath, { encoding: "utf8" });
+    stderrWriteStream = createWriteStream(stderrPath, { encoding: "utf8" });
   }
 
   try {
@@ -71,24 +114,45 @@ export async function runCommandStep(
       }
     });
 
+    // Stream stdout/stderr directly to log files and bounded buffers
+    if (child.stdout) {
+      child.stdout.on("data", (chunk: Buffer) => {
+        const text = chunk.toString("utf8");
+        stdoutBuffer.write(text);
+        if (stdoutWriteStream) stdoutWriteStream.write(text);
+      });
+    }
+    if (child.stderr) {
+      child.stderr.on("data", (chunk: Buffer) => {
+        const text = chunk.toString("utf8");
+        stderrBuffer.write(text);
+        if (stderrWriteStream) stderrWriteStream.write(text);
+      });
+    }
+
     const result = await child;
     exitCode = result.exitCode ?? null;
-    stdout = result.stdout ?? "";
-    stderr = result.stderr ?? "";
     if ("timedOut" in result && result.timedOut === true) {
       errorMessage = `Command timed out after ${step.timeoutMs ?? 120000}ms.`;
     }
   } catch (error) {
     errorMessage = error instanceof Error ? error.message : String(error);
     exitCode = exitCodeFromError(error);
-    stdout = outputFromError(error, "stdout");
-    stderr = outputFromError(error, "stderr");
+    // For errors, fall back to any captured output from execa error object
+    stdoutBuffer.write(outputFromError(error, "stdout"));
+    stderrBuffer.write(outputFromError(error, "stderr"));
+  } finally {
+    // Close write streams
+    if (stdoutWriteStream) {
+      await new Promise<void>((resolve) => stdoutWriteStream!.end(resolve));
+    }
+    if (stderrWriteStream) {
+      await new Promise<void>((resolve) => stderrWriteStream!.end(resolve));
+    }
   }
 
-  if (store.logsEnabled) {
-    await writeFile(stdoutPath, stdout, "utf8");
-    await writeFile(stderrPath, stderr, "utf8");
-  }
+  const stdout = stdoutBuffer.toString();
+  const stderr = stderrBuffer.toString();
 
   const status = exitCode === 0 && !errorMessage ? "passed" : "failed";
 
