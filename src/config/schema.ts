@@ -73,7 +73,8 @@ export const apiFlowSchema = z.object({
   kind: z.literal("api"),
   url: z.string().min(1),
   expect: apiExpectationSchema.optional(),
-  timeoutMs: z.number().int().positive().optional()
+  timeoutMs: z.number().int().positive().optional(),
+  maxResponseBodyBytes: z.number().int().positive().optional()
 });
 
 export const fileFlowSchema = z.object({

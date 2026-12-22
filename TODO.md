@@ -49,7 +49,7 @@ stay listed here so future work does not lose the audit context.
   - Never promote generated clicks directly to trusted tests; generate a review report and let the maintainer accept useful flows explicitly.
 - [x] Validate project-local paths for `requiredFiles`, file flows, command `cwd`, and artifact paths; command `cwd` may move only inside the configured workspace root.
 - [ ] Stream command output directly to log files instead of buffering all stdout/stderr in memory.
-- [ ] Add maximum API response-body capture limits so huge responses cannot consume unbounded memory.
+- [x] Add maximum API response-body capture limits so huge responses cannot consume unbounded memory.
 - [x] Make `artifacts.dir`, `artifacts.logs`, `artifacts.screenshots`, and `artifacts.traces` real.
 - [ ] Add report-viewer routes for captured logs, screenshots, traces, and JSON artifacts instead of only listing local paths.
 - [ ] Tighten config validation and error messages for `app.url`, API flow URLs, browser paths, and duplicate step/flow names.

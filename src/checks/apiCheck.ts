@@ -12,6 +12,8 @@ export function resolveApiFlowUrl(url: string, appUrl?: string): string {
   }
 }
 
+const DEFAULT_MAX_RESPONSE_BODY_BYTES = 10 * 1024 * 1024; // 10 MB
+
 export async function runApiFlow(flow: ApiFlow, appUrl?: string): Promise<StepResult> {
   const startedAt = nowIso();
   const start = Date.now();
@@ -23,9 +25,35 @@ export async function runApiFlow(flow: ApiFlow, appUrl?: string): Promise<StepRe
     const timeout = setTimeout(() => controller.abort(), flow.timeoutMs ?? 15000);
     let response: Response;
     let text: string;
+    const maxBytes = flow.maxResponseBodyBytes ?? DEFAULT_MAX_RESPONSE_BODY_BYTES;
+
     try {
       response = await fetch(url, { signal: controller.signal });
-      text = await response.text();
+      const reader = response.body?.getReader();
+      if (!reader) {
+        text = await response.text();
+      } else {
+        const decoder = new TextDecoder();
+        let totalBytes = 0;
+        let result = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.length;
+          if (totalBytes > maxBytes) {
+            reader.releaseLock();
+            throw new Error(
+              `Response body exceeds maximum size of ${maxBytes} bytes (${
+                (maxBytes / 1024 / 1024).toFixed(1)
+              } MB)`
+            );
+          }
+          result += decoder.decode(value, { stream: true });
+        }
+        reader.releaseLock();
+        result += decoder.decode(); // Flush any remaining bytes
+        text = result;
+      }
     } finally {
       clearTimeout(timeout);
     }
