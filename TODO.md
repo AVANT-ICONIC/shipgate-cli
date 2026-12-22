@@ -77,7 +77,7 @@ stay listed here so future work does not lose the audit context.
 
 ## Update Strategy
 
-- [ ] Do not silently auto-update on CLI startup; verification tools should be reproducible and should not execute newly downloaded code without user intent.
+- [x] Do not silently auto-update on CLI startup; verification tools should be reproducible and should not execute newly downloaded code without user intent.
 - [x] Add `shipgate update` as an explicit command that detects the install scope and prints/runs the right update command.
 - [ ] Add a passive update notice for interactive commands only, cached for 24 hours, disabled in CI, and opt-out via `SHIPGATE_NO_UPDATE_CHECK=1`.
 - [ ] Never perform network update checks during `shipgate verify --fresh` unless the user explicitly opts in.

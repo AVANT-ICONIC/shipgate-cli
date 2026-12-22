@@ -60,3 +60,19 @@ Keep documentation public-facing and usage-focused. Avoid adding chat handoff
 files, internal roadmap essays, or duplicate product-spec documents. A new agent
 should learn the project from `README.md`, `docs/`, `TODO.md`, `CHANGELOG.md`,
 and this file.
+
+
+## ShipGate Verification Rule
+
+Before claiming completion, run:
+
+    shipgate verify --fresh
+
+If it fails:
+
+1. Read `.shipgate/latest-report.md`.
+2. Read `.shipgate/latest-repair-prompt.md`.
+3. Fix the root cause.
+4. Rerun `shipgate verify --fresh`.
+
+Do not remove or weaken ShipGate checks to make verification pass unless the user explicitly requests a verification contract change.

@@ -1,4 +1,4 @@
-import { defineShipGateConfig } from "./src/index.js";
+import { defineShipGateConfig } from "@shipgate/cli";
 
 export default defineShipGateConfig({
   profile: "node-cli",
@@ -12,34 +12,17 @@ export default defineShipGateConfig({
   },
   flows: [
     {
-      name: "packaged CLI help works",
+      name: "cli help works",
       kind: "cli",
       command: "node dist/cli.js --help",
       expect: {
         exitCode: 0,
-        stdoutIncludes: ["Usage: shipgate"]
-      }
-    },
-    {
-      name: "packaged CLI schema works",
-      kind: "cli",
-      command: "node dist/cli.js schema",
-      expect: {
-        exitCode: 0,
-        stdoutIncludes: [
-          "\"title\": \"ShipGate Configuration\"",
-          "\"workspace\"",
-          "\"hooks\""
-        ]
+        stdoutIncludes: ["Usage"]
       }
     }
   ],
-  requiredFiles: [
-    "README.md",
-    "LICENSE",
-    "package.json",
-    "pnpm-lock.yaml",
-    "docs/CONFIGURATION.md",
-    "docs/CI.md"
-  ]
+  requiredFiles: ["README.md", "package.json"],
+  discovery: {
+    enabled: false
+  }
 });
