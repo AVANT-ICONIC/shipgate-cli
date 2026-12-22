@@ -20,3 +20,5 @@ export type {
 export { PolicyRegistry, builtInPolicies } from "./policies/registry.js";
 export { disabledPolicyStep, policyResultToStepResult, runPolicy } from "./policies/runner.js";
 export type { PolicyContext, PolicyFinding, PolicyModule, PolicyResult, PolicyStatus, PolicyStepResult } from "./policies/types.js";
+
+export { makeUpdatePlan, detectUpdateScope } from "./commands/update.js";
