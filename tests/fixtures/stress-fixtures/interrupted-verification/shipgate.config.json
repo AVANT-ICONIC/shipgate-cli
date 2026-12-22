@@ -1,0 +1,10 @@
+{
+  "flows": [
+    {
+      "name": "interrupted-verification",
+      "type": "api",
+      "url": "http://localhost:3003",
+      "method": "GET"
+    }
+  ]
+}

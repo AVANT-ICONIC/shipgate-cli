@@ -1,0 +1,10 @@
+{
+  "flows": [
+    {
+      "name": "large-http-response",
+      "type": "api",
+      "url": "http://localhost:3000",
+      "method": "GET"
+    }
+  ]
+}
