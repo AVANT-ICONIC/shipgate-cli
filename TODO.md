@@ -81,5 +81,5 @@ stay listed here so future work does not lose the audit context.
 - [x] Add `shipgate update` as an explicit command that detects the install scope and prints/runs the right update command.
 - [ ] Add a passive update notice for interactive commands only, cached for 24 hours, disabled in CI, and opt-out via `SHIPGATE_NO_UPDATE_CHECK=1`.
 - [ ] Never perform network update checks during `shipgate verify --fresh` unless the user explicitly opts in.
-- [ ] Support pinned beta testing with `@shipgate/cli@next` or `@shipgate/cli@canary` instead of forcing everyone forward.
-- [ ] Document the recommended tester flow: install a specific version, run `shipgate init`, run `shipgate verify --fresh`, then upgrade intentionally when asked.
+- [x] Support pinned beta testing with `@shipgate/cli@next` or `@shipgate/cli@canary` instead of forcing everyone forward.
+- [x] Document the recommended tester flow: install a specific version, run `shipgate init`, run `shipgate verify --fresh`, then upgrade intentionally when asked.
