@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "createdAt": "2026-09-17T11:00:47.582Z",
+  "policyHash": "38824a5f197cd3b7dfa45eacd158c6e848e095c02798764c321d91bda0fde837",
+  "waiversHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "registryHash": "a69eb2bb25459056620825a687530298d33ce250fa6e5a25e78df1d59741e4d3",
+  "generatedHash": "53a517262d3ccab087ea5f111e8f28c293e696aa3f3c68b3ed27db301457b718",
+  "entropy": 0,
+  "counts": {},
+  "violations": []
+}
